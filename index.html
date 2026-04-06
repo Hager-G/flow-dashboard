@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLOW BOARD — Shift Operations Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       HEADER
+  ═══════════════════════════════════════════ -->
+  <header class="site-header">
+    <div class="logo">
+      <div class="logo-icon"></div>
+      <div class="logo-text">FLOW<span>BOARD</span></div>
+    </div>
+    <div class="header-right">
+      <span class="live-dot"></span>
+      <span class="live-clock" id="liveClock">--:--:--</span>
+      <span class="shift-badge" id="shiftBadge">SHIFT —</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN CONTENT
+  ═══════════════════════════════════════════ -->
+  <div class="main-wrap">
+
+    <!-- ── SHIFT CONFIGURATION ────────────────── -->
+    <div class="panel">
+      <div class="panel-title" style="--accent:var(--green)">Shift Configuration</div>
+      <div class="config-grid">
+
+        <div class="field-group">
+          <label class="field-label" for="totalVolume">Daily Volume (pkgs)</label>
+          <input class="field-input" type="number" id="totalVolume" value="33528" min="1">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="shiftStart">Shift Start</label>
+          <input class="field-input" type="time" id="shiftStart" value="01:00">
+        </div>
+
+        <div class="field-divider">→</div>
+
+        <div class="field-group">
+          <label class="field-label" for="shiftEnd">Shift End</label>
+          <input class="field-input" type="time" id="shiftEnd" value="09:15">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="breakStart">Break Start</label>
+          <input class="field-input" type="time" id="breakStart" value="05:00">
+        </div>
+
+        <div class="field-divider">→</div>
+
+        <div class="field-group">
+          <label class="field-label" for="breakEnd">Break End</label>
+          <input class="field-input" type="time" id="breakEnd" value="05:30">
+        </div>
+
+        <div class="field-group">
+          <button class="btn-recalc" onclick="recalculate()">↻ RECALCULATE</button>
+        </div>
+
+      </div>
+
+      <!-- Math breakdown — rendered by script.js -->
+      <div class="math-box" id="mathBox">
+        <div class="math-box-title">📐 Rate Calculation Breakdown</div>
+        <div class="math-segments" id="mathSegments"></div>
+        <div class="math-result"   id="mathResult"></div>
+      </div>
+    </div>
+
+    <!-- ── KPI CARDS ──────────────────────────── -->
+    <div class="kpi-row">
+
+      <div class="kpi-card blue">
+        <div class="kpi-label">Daily Volume</div>
+        <div class="kpi-value blue" id="kpiVolume">—</div>
+        <div class="kpi-sub">packages to process</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-label">Effective Hours</div>
+        <div class="kpi-value green" id="kpiHours">—</div>
+        <div class="kpi-sub">total working time</div>
+      </div>
+
+      <div class="kpi-card yellow">
+        <div class="kpi-label">Required Rate</div>
+        <div class="kpi-value yellow" id="kpiRate">—</div>
+        <div class="kpi-sub">packages / full hour</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-label">Total Actual</div>
+        <div class="kpi-value green" id="kpiActual">0</div>
+        <div class="kpi-sub">processed so far</div>
+      </div>
+
+      <div class="kpi-card" id="kpiVarianceCard">
+        <div class="kpi-label">Variance</div>
+        <div class="kpi-value" id="kpiVariance">—</div>
+        <div class="kpi-sub">actual vs target</div>
+      </div>
+
+      <div class="kpi-card" id="kpiProjectionCard">
+        <div class="kpi-label">Projected End</div>
+        <div class="kpi-value" id="kpiProjection">—</div>
+        <div class="kpi-sub" id="kpiProjectionSub">—</div>
+      </div>
+
+    </div>
+
+    <!-- ── PROGRESS BAR ───────────────────────── -->
+    <div class="panel" style="padding: 1rem 1.5rem;">
+      <div class="progress-header">
+        <div class="progress-title">Shift Progress</div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="progress-markers">
+        <span class="progress-marker-label" id="pmStart">—</span>
+        <span class="progress-marker-label">50%</span>
+        <span class="progress-marker-label" id="pmEnd">—</span>
+      </div>
+    </div>
+
+    <!-- ── RATE ALERT BANNER ──────────────────── -->
+    <div class="rate-alert green" id="rateAlert">
+      <span class="rate-alert-icon">📦</span>
+      <span class="rate-alert-text" id="rateAlertText">Configure shift and press RECALCULATE</span>
+      <span class="rate-alert-value" id="rateAlertValue">—</span>
+    </div>
+
+    <!-- ── FLOW TABLE ──────────────────────────── -->
+    <div class="table-section">
+      <div class="table-header-bar">
+        <div class="table-title">Flow Board — Hourly Breakdown</div>
+        <div class="table-actions">
+          <button class="btn-sm" onclick="exportCSV()">⬇ CSV</button>
+          <button class="btn-sm" onclick="clearActuals()">✕ Clear Actuals</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time Block</th>
+              <th class="center">Weight</th>
+              <th class="right">Target Pkgs</th>
+              <th class="right">Actual Pkgs</th>
+              <th class="right">Variance</th>
+              <th class="right">Running Total</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="flowTableBody">
+            <tr>
+              <td colspan="7" style="text-align:center; padding:2.5rem; color:var(--text-dim); font-family:var(--display); letter-spacing:0.1em;">
+                Press RECALCULATE to generate the flow board
+              </td>
+            </tr>
+          </tbody>
+          <tfoot id="flowTableFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── CHART ──────────────────────────────── -->
+    <div class="chart-section">
+      <div class="chart-title">Cumulative Target vs Actual</div>
+      <canvas id="flowChart"></canvas>
+    </div>
+
+    <!-- ── ACTION BAR ─────────────────────────── -->
+    <div class="action-bar">
+      <button class="btn-primary"   onclick="saveData()">💾 Save Shift</button>
+      <button class="btn-secondary" onclick="loadData()">📂 Load Save</button>
+      <button class="btn-danger"    onclick="resetAll()">⚠ Reset All</button>
+      <span class="save-indicator" id="saveIndicator">No saved data</span>
+    </div>
+
+  </div><!-- /main-wrap -->
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+
+</body>
+</html>
